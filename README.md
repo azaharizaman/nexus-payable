@@ -1,274 +1,297 @@
-# Nexus - Framework-Agnostic PHP Packages for ERP Systems
+# Nexus\Payable
 
-Nexus is a **package-only monorepo** containing 50+ atomic, reusable PHP packages for building Enterprise Resource Planning (ERP) systems. Each package is framework-agnostic, making them usable with Laravel, Symfony, Slim, or any other PHP framework.
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![PHP Version](https://img.shields.io/badge/PHP-8.3%2B-blue)](https://php.net)
 
-## 📖 The Philosophy: "Pure Business Logic, Framework Independent"
+Framework-agnostic accounts payable, vendor bill management, 3-way matching, and payment processing for the Nexus ERP system.
 
-The core philosophy of Nexus is **Framework Agnosticism**. Business logic should be portable and reusable across different frameworks and applications.
+## Overview
 
-- **🎯 Pure Business Logic**: Packages contain only business rules and domain logic
-- **🔌 Interface-Driven**: All external dependencies defined as contracts
-- **📦 Atomic & Publishable**: Each package can be published independently to Packagist
-- **🧪 Testable**: Pure PHP logic with mockable dependencies
-- **🌍 Framework-Agnostic**: Works with Laravel, Symfony, or any PHP framework
+The `Nexus\Payable` package provides comprehensive accounts payable (AP) functionality including:
 
-## 🏗️ Architecture
+- **Vendor Management**: Complete vendor lifecycle with configurable payment terms and matching tolerances
+- **Bill Processing**: Vendor bill submission via manual entry or CSV import (OCR planned for Phase 2)
+- **3-Way Matching**: Automated matching of Purchase Orders, Goods Received Notes, and Vendor Invoices
+- **Payment Scheduling**: Automated due date calculation with early payment discount tracking
+- **GL Integration**: Seamless posting to `Nexus\Finance` general ledger
+- **Multi-Currency Support**: Full currency conversion via `Nexus\Currency`
+- **Audit Trail**: Comprehensive change tracking via `Nexus\AuditLogger`
 
-### 📦 Atomic Packages
+## Key Features
 
-All packages in `packages/` are self-contained units of functionality designed to be:
+### Enterprise-Grade AP Management
+- **Per-Vendor Tolerance Configuration**: Configure quantity and price variance thresholds per vendor
+- **Flexible Payment Terms**: Net 30, 2/10 Net 30, COD, and custom terms
+- **Multi-Currency Bills**: Store bills in original currency with base currency equivalent
+- **Payment Reconciliation**: Automatic matching of payments to GL postings
+- **Aging Reports**: 30/60/90-day vendor aging analysis
 
-- **Framework-Agnostic:** Pure PHP 8.3+ logic with no framework dependencies
-- **Persistence-Agnostic:** No migrations or models - data access defined via interfaces
-- **Publishable:** Each package can be published independently to Packagist
-- **Contract-Driven:** All external dependencies injected as interfaces
-- **Stateless:** Long-term state externalized via storage interfaces
+### 3-Way Matching Engine
+The matching engine validates vendor bills against:
+1. **Purchase Order (PO)** from `Nexus\Procurement` - Expected quantity and agreed price
+2. **Goods Received Note (GRN)** from `Nexus\Inventory` - Actual received quantity
+3. **Vendor Invoice** - Billed quantity and price
 
-## 📦 Available Packages (51 packages)
+Configurable per-vendor tolerance rules prevent GL posting when variances exceed thresholds.
 
-### Core Infrastructure (8 packages)
-- **`Nexus\Tenant`** - Multi-tenancy context and isolation engine
-- **`Nexus\Setting`** - Global and tenant-specific configuration management
-- **`Nexus\Sequencing`** - Auto-numbering with atomic counter management
-- **`Nexus\Period`** - Fiscal period management and transaction validation
-- **`Nexus\AuditLogger`** - Timeline feeds and audit trails
-- **`Nexus\EventStream`** - Event sourcing for critical domains (Finance GL, Inventory)
-- **`Nexus\Uom`** - Unit of measurement management and conversion
-- **`Nexus\Monitoring`** - Observability with telemetry, health checks, alerting, SLO tracking
+### Payment Processing
+- Automated payment scheduling with due date calculation
+- Early payment discount tracking and alerts
+- GL journal entry generation via `Nexus\Finance`
+- Payment approval workflows (optional via `Nexus\Workflow`)
+- Bank transfer file generation (Phase 2)
 
-### Identity & Security (3 packages)
-- **`Nexus\Identity`** - Authentication, RBAC, MFA, session/token management
-- **`Nexus\Crypto`** - Cryptographic operations and key management
-- **`Nexus\Audit`** - Advanced audit capabilities (extends AuditLogger)
+## Architecture
 
-### Finance & Accounting (7 packages)
-- **`Nexus\Finance`** - General ledger, journal entries, double-entry bookkeeping
-- **`Nexus\Accounting`** - Financial statements, period close, consolidation
-- **`Nexus\Receivable`** - Customer invoicing, collections, credit control
-- **`Nexus\Payable`** - Vendor bills, payment processing, 3-way matching
-- **`Nexus\CashManagement`** - Bank reconciliation, cash flow forecasting
-- **`Nexus\Budget`** - Budget planning and variance tracking
-- **`Nexus\Assets`** - Fixed asset management, depreciation
-- **`Nexus\Currency`** - Multi-currency management and exchange rates
+This package follows the **Nexus Architecture Principle**: "Logic in Packages, Implementation in Applications."
 
-### Sales & Operations (6 packages)
-- **`Nexus\Sales`** - Quotation-to-order lifecycle, pricing engine
-- **`Nexus\Inventory`** - Stock management with lot/serial tracking
-- **`Nexus\Warehouse`** - Warehouse operations and bin management
-- **`Nexus\Procurement`** - Purchase requisitions, POs, goods receipt
-- **`Nexus\Manufacturing`** - Bill of materials, work orders, MRP
-- **`Nexus\Product`** - Product catalog, pricing, categorization
+### Package Layer (Pure PHP)
+- **Framework-agnostic**: No Laravel dependencies
+- **Business Logic**: All AP rules, matching algorithms, payment calculations
+- **Interfaces**: Defines data structures and persistence contracts
+- **Value Objects**: Immutable domain objects (PaymentTerm, MatchingTolerance, etc.)
+- **Services**: PayableManager, MatchingEngine, PaymentScheduler for orchestration
 
-### Human Resources (3 packages)
-- **`Nexus\Hrm`** - Leave, attendance, performance reviews
-- **`Nexus\Payroll`** - Payroll processing framework
-- **`Nexus\PayrollMysStatutory`** - Malaysian statutory calculations (EPF, SOCSO, PCB)
+### Application Layer (Laravel/Atomy)
+- **Eloquent Models**: Vendor, VendorBill, VendorBillLine, BillMatching, PaymentSchedule
+- **Repository Implementations**: Concrete persistence implementations
+- **Database Migrations**: Schema definitions
+- **Service Provider**: IoC container bindings
+- **API Controllers**: RESTful endpoints for AP operations
 
-### Customer & Partner Management (4 packages)
-- **`Nexus\Party`** - Customers, vendors, employees, contacts
-- **`Nexus\Crm`** - Leads, opportunities, sales pipeline
-- **`Nexus\Marketing`** - Campaigns, A/B testing, GDPR compliance
-- **`Nexus\FieldService`** - Work orders, technicians, service contracts
-
-### Integration & Automation (7 packages)
-- **`Nexus\Connector`** - Integration hub with circuit breaker, OAuth
-- **`Nexus\Workflow`** - Process automation, state machines
-- **`Nexus\Notifier`** - Multi-channel notifications (email, SMS, push, in-app)
-- **`Nexus\Scheduler`** - Task scheduling and job management
-- **`Nexus\DataProcessor`** - OCR, ETL interfaces (interface-only package)
-- **`Nexus\Intelligence`** - AI-assisted automation and predictions
-- **`Nexus\Geo`** - Geocoding, geofencing, routing
-- **`Nexus\Routing`** - Route optimization and caching
-
-### Reporting & Data (5 packages)
-- **`Nexus\Reporting`** - Report definition and execution engine
-- **`Nexus\Export`** - Multi-format export (PDF, Excel, CSV, JSON)
-- **`Nexus\Import`** - Data import with validation and transformation
-- **`Nexus\Analytics`** - Business intelligence, predictive models
-- **`Nexus\Document`** - Document management with versioning
-
-### Compliance & Governance (4 packages)
-- **`Nexus\Compliance`** - Process enforcement, operational compliance
-- **`Nexus\Statutory`** - Reporting compliance, statutory filing
-- **`Nexus\Backoffice`** - Company structure, offices, departments
-- **`Nexus\OrgStructure`** - Organizational hierarchy management
-
-### Support & Utilities (3 packages)
-- **`Nexus\Storage`** - File storage abstraction layer
-- **`Nexus\ProjectManagement`** - Projects, tasks, timesheets, milestones
-- **`Nexus\FeatureFlags`** - Feature flag management
-
-## 🛠️ Getting Started
-
-### Prerequisites
-- PHP 8.3+
-- Composer
-
-### Installation
-
-1. **Clone the repository:**
-   ```bash
-   git clone <repository-url> nexus
-   cd nexus
-   ```
-
-2. **Install Dependencies:**
-   ```bash
-   composer install
-   ```
-
-3. **Explore Packages:**
-   ```bash
-   # Browse available packages
-   ls packages/
-   
-   # Read package documentation
-   cat packages/Tenant/README.md
-   cat packages/Finance/README.md
-   ```
-
-## 📚 Usage
-
-### Installing a Package
-
-Each package can be installed independently in your PHP application:
+## Installation
 
 ```bash
-# In your Laravel, Symfony, or other PHP application
-composer require nexus/tenant
-composer require nexus/finance
-composer require nexus/receivable
+composer require nexus/payable:"*@dev"
 ```
 
-### Implementing Package Contracts
+## Requirements
 
-Packages define interfaces, your application provides implementations:
+- **PHP**: ^8.3
+- **Dependencies**:
+  - `nexus/finance` - General ledger integration
+  - `nexus/period` - Fiscal period validation
+  - `nexus/uom` - Unit of measurement (currency)
+  - `nexus/currency` - Multi-currency support
+  - `nexus/audit-logger` - Change tracking
+  - `psr/log` - Logging interface
+
+## Core Concepts
+
+### Vendor Management
 
 ```php
-// Package defines the interface
-namespace Nexus\Tenant\Contracts;
+use Nexus\Payable\Contracts\PayableManagerInterface;
 
-interface TenantRepositoryInterface
-{
-    public function findById(string $id): ?TenantInterface;
-    public function save(TenantInterface $tenant): void;
-}
+$payableManager = app(PayableManagerInterface::class);
 
-// Your Laravel application implements it
-namespace App\Repositories;
-
-use Nexus\Tenant\Contracts\TenantRepositoryInterface;
-use Nexus\Tenant\Contracts\TenantInterface;
-use App\Models\Tenant;
-
-final class EloquentTenantRepository implements TenantRepositoryInterface
-{
-    public function findById(string $id): ?TenantInterface
-    {
-        return Tenant::find($id);
-    }
-    
-    public function save(TenantInterface $tenant): void
-    {
-        Tenant::updateOrCreate(['id' => $tenant->getId()], [
-            'name' => $tenant->getName(),
-            'status' => $tenant->getStatus()->value,
-        ]);
-    }
-}
-
-// Bind in service provider
-$this->app->bind(
-    TenantRepositoryInterface::class,
-    EloquentTenantRepository::class
-);
+// Create vendor with payment terms and tolerance
+$vendor = $payableManager->createVendor([
+    'code' => 'VEND-001',
+    'name' => 'ABC Supplies Ltd',
+    'payment_terms' => 'net_30',
+    'qty_tolerance_percent' => 5.0,
+    'price_tolerance_percent' => 2.0,
+    'tax_id' => '12-3456789',
+    'bank_details' => [
+        'account_number' => '1234567890',
+        'bank_name' => 'ABC Bank',
+        'swift_code' => 'ABCMYKL'
+    ]
+]);
 ```
 
-### Using Package Services
+### Bill Submission
 
 ```php
-use Nexus\Tenant\Contracts\TenantContextInterface;
-use Nexus\Finance\Contracts\GeneralLedgerManagerInterface;
+// Submit vendor bill for matching
+$bill = $payableManager->submitBill([
+    'vendor_id' => $vendor->getId(),
+    'bill_number' => 'INV-2025-001',
+    'bill_date' => '2025-11-20',
+    'due_date' => '2025-12-20',
+    'currency' => 'USD',
+    'lines' => [
+        [
+            'description' => 'Office Supplies',
+            'quantity' => 100,
+            'unit_price' => 25.00,
+            'gl_account' => '5100-10',
+            'po_line_reference' => 'PO-2025-001-L1'
+        ]
+    ]
+]);
+```
 
-class InvoiceController
-{
-    public function __construct(
-        private readonly TenantContextInterface $tenantContext,
-        private readonly GeneralLedgerManagerInterface $glManager
-    ) {}
-    
-    public function store(Request $request)
-    {
-        $tenantId = $this->tenantContext->getCurrentTenantId();
-        
-        // Use package business logic
-        $this->glManager->postJournalEntry($journalEntry);
-    }
+### 3-Way Matching
+
+```php
+use Nexus\Payable\Contracts\ThreeWayMatcherInterface;
+
+$matcher = app(ThreeWayMatcherInterface::class);
+
+// Perform matching against PO and GRN
+$matchResult = $matcher->match($bill->getId());
+
+if ($matchResult->isMatched()) {
+    // Bill can be posted to GL
+    $payableManager->postBillToGL($bill->getId());
+} else {
+    // Review variances manually
+    $variances = $matchResult->getVariances();
 }
 ```
 
-## 🏛️ Architectural Principles
+### Payment Processing
 
-### 1. Framework Agnosticism
-- No Laravel, Symfony, or framework-specific code in packages
-- Use PSR interfaces (`psr/log`, `psr/http-client`, `psr/cache`)
-- All framework integration happens in consuming applications
+```php
+// Schedule payment
+$schedule = $payableManager->schedulePayment($bill->getId());
 
-### 2. Contract-Driven Design
-- Packages define needs via interfaces
-- Consuming applications provide implementations
-- Dependency injection for all external dependencies
+// Process payment and post to GL
+$payment = $payableManager->processPayment($schedule->getId(), [
+    'payment_date' => '2025-12-15',
+    'payment_method' => 'bank_transfer',
+    'bank_account' => '1000-01',
+    'reference' => 'PAY-2025-001'
+]);
+```
 
-### 3. Stateless Design
-- No session state in package classes
-- Long-term state externalized via storage interfaces
-- Horizontally scalable by design
+## Directory Structure
 
-### 4. Modern PHP Standards
-- PHP 8.3+ with strict types
-- Constructor property promotion
-- Readonly properties for dependencies
-- Native enums for fixed value sets
-- Match expressions over switch statements
+```
+src/
+├── Contracts/              # 6 Interfaces
+│   ├── PayableManagerInterface.php
+│   ├── VendorRepositoryInterface.php
+│   ├── VendorBillRepositoryInterface.php
+│   ├── ThreeWayMatcherInterface.php
+│   ├── PaymentSchedulerInterface.php
+│   └── PaymentAllocationInterface.php
+├── Services/               # Business logic
+│   ├── PayableManager.php
+│   ├── VendorManager.php
+│   ├── BillProcessor.php
+│   ├── MatchingEngine.php
+│   ├── PaymentScheduler.php
+│   └── PaymentProcessor.php
+├── ValueObjects/           # Immutable domain objects
+│   ├── VendorBillNumber.php
+│   ├── PaymentTerm.php (enum)
+│   ├── MatchingTolerance.php
+│   ├── VendorStatus.php (enum)
+│   ├── BillStatus.php (enum)
+│   ├── MatchingStatus.php (enum)
+│   └── PaymentStatus.php (enum)
+└── Exceptions/             # Domain exceptions
+    ├── PayableException.php (base)
+    ├── VendorNotFoundException.php
+    ├── BillNotFoundException.php
+    ├── BillAlreadyMatchedException.php
+    ├── MatchingToleranceExceededException.php
+    ├── ThreeWayMatchFailedException.php
+    ├── InvalidPaymentTermException.php
+    ├── PaymentScheduleException.php
+    └── InsufficientCreditException.php
+```
 
-## 📖 Documentation
+## Integration with Nexus Packages
 
-- **[ARCHITECTURE.md](ARCHITECTURE.md)** - Architectural guidelines and rules
-- **[docs/NEXUS_PACKAGES_REFERENCE.md](docs/NEXUS_PACKAGES_REFERENCE.md)** - Complete package capabilities reference
-- **[.github/copilot-instructions.md](.github/copilot-instructions.md)** - Development guidelines
-- **Package READMEs** - Individual package documentation (e.g., `packages/Finance/README.md`)
+### Required Dependencies
+- **Nexus\Finance**: GL journal entry posting for AP liability and expense accounts
+- **Nexus\Period**: Fiscal period validation for bill dating
+- **Nexus\Uom**: Currency management and conversion
+- **Nexus\Currency**: Exchange rate resolution for multi-currency bills
+- **Nexus\AuditLogger**: Audit trail for all AP state changes
 
-## 🤝 Contributing
+### Optional Dependencies
+- **Nexus\Procurement**: Purchase Order data for 3-way matching
+- **Nexus\Inventory**: Goods Received Note data for 3-way matching
+- **Nexus\Workflow**: Multi-level payment approval workflows
+- **Nexus\DataProcessor**: OCR for automated bill data extraction (Phase 2)
+- **Nexus\EventStream**: Event sourcing for payment lifecycle (large enterprises)
 
-Please refer to [ARCHITECTURE.md](ARCHITECTURE.md) for detailed architectural guidelines.
+## Consumed By
+- **Nexus\Accounting**: Financial statement generation (AP aging reports)
+- **Nexus\Export**: Payment advice document generation
 
-### Key Rules:
-1. **Packages must be framework-agnostic** - No Laravel, Symfony, or framework-specific code
-2. **Packages define persistence needs via Contracts** - No migrations or models in packages
-3. **All dependencies must be interfaces** - Use dependency injection
-4. **Modern PHP 8.3+ standards** - Use latest language features
-5. **Consult NEXUS_PACKAGES_REFERENCE.md** - Avoid reimplementing existing functionality
+## Performance Requirements
 
-### Creating a New Package
+- Bill submission and validation: < 200ms per bill
+- 3-way matching: < 500ms for 100-line bill
+- Payment scheduling: < 100ms per payment
+- GL posting: < 300ms (via Finance package)
+- Vendor aging report: < 3s for 10,000 bills
 
-1. Create `packages/NewPackage/` directory
-2. Run `composer init` (require `"php": "^8.3"`)
-3. Define PSR-4 autoloader: `"Nexus\\NewPackage\\": "src/"`
-4. Create `src/Contracts/`, `src/Services/`, `src/Exceptions/`
-5. Write comprehensive `README.md` with usage examples
-6. Add MIT `LICENSE` file
-7. Update root `composer.json` repositories array
+## Security & Compliance
 
-## 📄 License
+- **Immutable Bills**: Once matched and posted, bills cannot be modified (reversal only)
+- **Tenant Isolation**: All data scoped to tenant ID
+- **Audit Trail**: All state changes logged to `Nexus\AuditLogger`
+- **Field-Level Encryption**: Bank details encrypted at rest
+- **RBAC Integration**: Authorization via `Nexus\Identity` (application layer)
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+## Roadmap
 
-## 🔗 Links
+### Phase 1 (Current - V1.0)
+- ✅ Vendor management with configurable tolerances
+- ✅ Manual bill submission and CSV import
+- ✅ 3-way matching engine
+- ✅ Payment scheduling and GL integration
+- ✅ Multi-currency support
 
-- **Package Reference Guide**: [docs/NEXUS_PACKAGES_REFERENCE.md](docs/NEXUS_PACKAGES_REFERENCE.md)
-- **Architecture Documentation**: [ARCHITECTURE.md](ARCHITECTURE.md)
-- **Implementation Summaries**: `docs/*_IMPLEMENTATION_SUMMARY.md`
+### Phase 2 (Future)
+- ⏳ OCR integration via `Nexus\DataProcessor`
+- ⏳ Payment approval workflows via `Nexus\Workflow`
+- ⏳ Bank transfer file generation
+- ⏳ Automatic payment reminders
+- ⏳ Vendor portal for self-service bill submission
+
+### Phase 3 (Enterprise)
+- ⏳ Event sourcing via `Nexus\EventStream`
+- ⏳ Advanced analytics and forecasting
+- ⏳ Batch payment processing
+- ⏳ ACH/wire transfer integration
+
+## Testing
+
+```bash
+# Run package tests
+vendor/bin/phpunit packages/Payable/tests
+
+# Run application integration tests
+php artisan test --filter=Payable
+```
 
 ---
 
-**Nexus** - Building the future of modular ERP systems with framework-agnostic PHP packages.
+## 📖 Documentation
+
+### Package Documentation
+- **[Getting Started Guide](docs/getting-started.md)** - Quick start guide with prerequisites, core concepts (3-way matching, payment terms), and first integration
+- **[API Reference](docs/api-reference.md)** - Complete documentation of all 21 interfaces, 5 enums, 2 value objects, and 8 exceptions
+- **[Integration Guide](docs/integration-guide.md)** - Laravel and Symfony integration examples with complete code
+- **[Basic Usage Example](docs/examples/basic-usage.php)** - Simple vendor bill creation and payment processing
+- **[Advanced Usage Example](docs/examples/advanced-usage.php)** - 3-way matching, payment scheduling, variance handling
+
+### Additional Resources
+- `IMPLEMENTATION_SUMMARY.md` - Implementation progress, architecture, and metrics
+- `REQUIREMENTS.md` - Detailed requirements (128 requirements documented)
+- `TEST_SUITE_SUMMARY.md` - Test coverage strategy and planned tests (83 tests)
+- `VALUATION_MATRIX.md` - Package valuation metrics ($190,710 estimated value)
+- See root `ARCHITECTURE.md` for overall system architecture
+- See `docs/NEXUS_PACKAGES_REFERENCE.md` for integration with other Nexus packages
+
+---
+
+## License
+
+MIT License - see LICENSE file for details.
+
+## Support
+
+Part of the Nexus ERP Monorepo.
+
+- Main Documentation: See package `docs/` folder
+- Architecture: See root `/ARCHITECTURE.md`
+- Package Reference: See `docs/NEXUS_PACKAGES_REFERENCE.md`
